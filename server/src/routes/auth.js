@@ -96,8 +96,10 @@ router.post('/register', emailFlowLimiter, async (req, res, next) => {
 
     let pending = await PendingRegistration.findOne({ email });
     if (pending && pending.resendAvailableAt > new Date()) {
-      const waitSeconds = Math.ceil((pending.resendAvailableAt - new Date()) / 1000);
-      return res.status(429).json({ message: `A code was just sent. Wait ${waitSeconds} seconds before trying again.` });
+      return res.status(202).json({
+        ...emailResponse(pending),
+        message: 'A verification request is already active. Check your inbox and spam folder, then resend when the timer ends.'
+      });
     }
     if (!pending) {
       pending = new PendingRegistration({
