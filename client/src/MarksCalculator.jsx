@@ -12,6 +12,16 @@ function targetCopy(target, bestPossibleGrade) {
   return `You need at least ${target.requiredMark.toFixed(2)}% in End Semester 2. Aim for ${target.minimumWholeMark}% if your exam mark is a whole number.`;
 }
 
+function resultRemark(results) {
+  const pass = results.targets.find(target => target.key === 'pass');
+  const distinction = results.targets.find(target => target.key === 'distinction');
+  if (distinction.status === 'secured') return 'Outstanding work — you have already reached distinction level. Keep the momentum going.';
+  if (pass.status === 'secured' && distinction.status === 'achievable') return `Strong progress — your pass is secured, and distinction is still within reach. Keep aiming high; you need ${distinction.requiredMark.toFixed(2)}% in your final exam.`;
+  if (pass.status === 'secured') return 'Well done — your pass is already secured. Keep preparing so you can finish as strongly as possible.';
+  if (pass.status === 'achievable') return `You’re making progress, and a pass is still within reach. Stay focused; you need ${pass.requiredMark.toFixed(2)}% in your final exam.`;
+  return 'Thank you for checking your standing. Keep learning and speak with your course advisor about the best next steps.';
+}
+
 export default function MarksCalculator({ user }) {
   const [marks, setMarks] = useState(EMPTY_MARKS);
   const [touched, setTouched] = useState({});
@@ -72,7 +82,7 @@ export default function MarksCalculator({ user }) {
                 const error = errors[field.name];
                 const showError = Boolean(error && (touched[field.name] || submitted));
                 return <div className="marks-field" key={field.name}>
-                  <label htmlFor={`mark-${field.name}`}><span className="marks-field-number">0{index + 1}</span><span>{field.label} <small>({index === 0 || index === 2 ? '20%' : '30%'} of annual grade)</small></span></label>
+                  <label htmlFor={`mark-${field.name}`}><span className="marks-field-number">0{index + 1}</span><span>{field.label}</span></label>
                   <div className={`marks-input-wrap${showError ? ' has-error' : ''}`}>
                     <input id={`mark-${field.name}`} name={field.name} type="number" min="0" max="100" step="any" inputMode="decimal" autoComplete="off" aria-required="true" aria-invalid={showError} aria-describedby={showError ? `error-${field.name}` : 'marks-input-instructions'} value={marks[field.name]} onChange={event => updateMark(field.name, event.target.value)} placeholder="e.g. 65"/>
                     <span aria-hidden="true">%</span>
@@ -86,9 +96,10 @@ export default function MarksCalculator({ user }) {
         </section>
 
         <section className="marks-results" aria-labelledby="marks-results-heading" aria-live="polite">
-          <div className="marks-results-heading"><div><span className="eyebrow muted">YOUR ANNUAL GRADE</span><h2 id="marks-results-heading">Your targets</h2></div><span className="marks-weight-note">End Semester 2: 30%</span></div>
+          <div className="marks-results-heading"><div><span className="eyebrow muted">YOUR ANNUAL GRADE</span><h2 id="marks-results-heading">Your targets</h2></div></div>
           {!results ? <div className="marks-empty-result"><span><BarChart3 size={21}/></span><div><b>Add your three completed marks</b><p>We’ll show your weighted points, the minimum End Semester 2 marks for each goal, and projected annual grades.</p></div></div> : <>
-            <div className="marks-position-card"><div><span>Weighted marks secured so far</span><small>Contribution already earned toward your annual grade</small></div><strong>{results.completedWeightedMarks.toFixed(2)}<i>%</i></strong></div>
+            <div className="marks-position-card"><div><span>Your points so far</span></div><strong>{results.completedWeightedMarks.toFixed(2)}<i>%</i></strong></div>
+            <p className="marks-result-remark" role="status">{resultRemark(results)}</p>
             <div className="marks-target-grid">
               {results.targets.map(target => <article className={`marks-target-card target-${target.key} status-${target.status}`} key={target.key}>
                 <div className="marks-target-top"><span>{target.label} target</span><span className="marks-target-badge">{target.threshold}%</span></div>
@@ -109,8 +120,14 @@ export default function MarksCalculator({ user }) {
         </section>
       </div>
 
-      <details className="marks-formula"><summary>How the annual grade is calculated</summary><p>Annual grade = Mid Semester 1 × 20% + End Semester 1 × 30% + Mid Semester 2 × 20% + End Semester 2 × 30%.</p><p>Pass is 50% and distinction is 75%. Required marks are rounded upward so the displayed target is never below the mark needed.</p></details>
       <div className="marks-help-link"><span>Want to keep studying?</span><Link to="/nyani">Open Nyani Library <ArrowRight size={15}/></Link></div>
     </section>
+    <nav className="marks-mobile-nav" aria-label="Quick navigation">
+      <NavLink to="/dashboard"><BarChart3 size={19}/><span>Dashboard</span></NavLink>
+      <NavLink to="/learn?type=note"><BookOpen size={19}/><span>Notes</span></NavLink>
+      <NavLink to="/learn?type=practice"><CircleHelp size={19}/><span>Practice</span></NavLink>
+      <NavLink to="/marks"><Calculator size={19}/><span>Marks</span></NavLink>
+      <NavLink to="/nyani"><FileText size={19}/><span>Nyani</span></NavLink>
+    </nav>
   </main>;
 }
