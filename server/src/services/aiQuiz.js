@@ -139,7 +139,7 @@ function publicQuiz(quiz, cacheHit) {
 
 export async function callGemini(handout, model) {
   const apiKey = process.env.GEMINI_API_KEY?.trim() || process.env.GOOGLE_API_KEY?.trim();
-  if (!apiKey) throw fail('Yaza Med AI is not configured on this API server. Add your rotated key as GEMINI_API_KEY in the server environment, then restart or redeploy the API.', 503);
+  if (!apiKey) throw fail('Yaza-Med AI is not configured on this API server. Add your rotated key as GEMINI_API_KEY in the server environment, then restart or redeploy the API.', 503);
 
   const prompt = [
     'Act as an experienced university examiner and educator. Create an original, rigorous, fair assessment from the uploaded study material for the topic and level it supports.',

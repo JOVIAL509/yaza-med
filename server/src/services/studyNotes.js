@@ -53,6 +53,48 @@ async function listFolder(prefix) {
 const isStorageFolder = item => Boolean(item?.name) && item.id == null && !item.metadata;
 const normalize = value => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+const semesterForFolder = value => {
+  const name = normalize(value);
+  if (/^mid ?sem(?:ester)?(?: 2)?$/.test(name)) return 'MIDSEM';
+  if (/^end ?(?:of )?sem(?:ester)?(?: 2)?$/.test(name)) return 'ENDSEM';
+  return null;
+};
+
+const courseSemesterKeywords = {
+  biology: {
+    MIDSEM: ['autonomic nervous', 'endocrine', 'pituitary', 'hormone', 'blood', 'cardiovascular', 'immunity', 'respiratory', 'gas exchange', 'cellular respiration', 'glycolysis', 'krebs cycle', 'electron transport'],
+    ENDSEM: ['urinary system', 'digestive system', 'reproduction', 'reproductive system', 'testis', 'ovaries', 'gametogenesis', 'fertilization', 'implantation', 'embryonic development', 'placenta', 'pregnancy', 'lactation', 'menstrual cycle', 'human growth', 'human development']
+  },
+  chemistry: {
+    MIDSEM: ['thermochemistry', 'born haber', 'hess law', 'thermodynamics', 'redox', 'electrochemical cell', 'electrochemistry', 'electrolysis', 'corrosion', 'chemical kinetics', 'rate law', 'reaction rate', 'alkane', 'alkyl halide', 'naming of alkenes', 'geometric isomer', 'aromatic hydrocarbon', 'sn1', 'sn2', 'e1', 'e2', 'radical chain', 'electrophilic addition'],
+    ENDSEM: ['electrophilic aromatic substitution', 'friedel crafts', 'alcohol oxidation', 'alcohol dehydration', 'halogenoalkane formation', 'aldehyde oxidation', 'ketone oxidation', 'hydrogen cyanide', 'esterification', 'carboxylic acid formation', 'amine basicity', 'aqueous bromine', 'carbohydrate', 'glucose', 'fructose', 'galactose', 'polysaccharide', 'amino acid', 'protein structure', 'nucleic acid', 'dna', 'rna', 'lipid', 'enzyme', 'spectroscopy', 'chromatography', 'mri']
+  },
+  ict: {
+    MIDSEM: ['microsoft word', 'word processor', 'spreadsheet', 'microsoft excel', 'powerpoint', 'presentation'],
+    ENDSEM: ['web browser', 'email application', 'e mail', 'learning resource', 'microsoft access', 'database', 'dbms', 'stata', 'website design', 'website development']
+  },
+  language: {
+    MIDSEM: ['effective communication', 'communication channel', 'communication barrier', 'non verbal communication', 'body language', 'oral communication', 'effective speech', 'presentation', '7 cs principle', 'aida principle', 'pass principle'],
+    ENDSEM: ['academic essay', 'essay writing', 'thesis statement', 'documentation', 'citation', 'bibliography', 'mla', 'apa', 'technical writing', 'research paper', 'business writing', 'business letter', 'business proposal', 'meeting minutes', 'formal report']
+  },
+  mathematics: {
+    MIDSEM: ['sequence', 'arithmetic progression', 'geometric progression', 'arithmetic series', 'geometric series', 'binomial theorem', 'binomial series'],
+    ENDSEM: ['statistics', 'data collection', 'sampling technique', 'data presentation', 'stem and leaf', 'box and whisker', 'histogram', 'central tendency', 'variance', 'standard deviation', 'set theory', 'venn diagram', 'probability', 'tree diagram']
+  },
+  physics: {
+    MIDSEM: ['simple harmonic motion', 'oscillation', 'wave properties', 'interference', 'diffraction', 'optics', 'physics of sight', 'optical device', 'sound wave', 'physics of hearing', 'noise pollution'],
+    ENDSEM: ['photoelectric effect', 'wave particle duality', 'atomic spectra', 'emission spectra', 'absorption spectra', 'laser', 'maser', 'atomic nucleus', 'radioactive decay', 'nuclear binding energy', 'nuclear process', 'radiation hazard', 'radiation detector', 'medical imaging', 'x ray imaging', 'ultrasound imaging', 'magnetic resonance imaging', 'radioactive tracer']
+  }
+};
+
+function inferCourseSemester(subject, value, explicitSemester = null) {
+  if (explicitSemester) return explicitSemester;
+  const outline = courseSemesterKeywords[normalize(subject).replace(/ /g, '')];
+  if (!outline) return null;
+  const text = normalize(value);
+  const matches = Object.entries(outline).filter(([, keywords]) => keywords.some(keyword => text.includes(normalize(keyword))));
+  return matches.length === 1 ? matches[0][0] : null;
+}
 
 export async function findSubjectFolder(subject, rootItems, getDirectory = listDirectory) {
   const names = new Set([normalize(subject.slug), normalize(subject.title)]);
@@ -91,9 +133,14 @@ export async function listStudyNotes({ subject: subjectFilter, query } = {}) {
     const topics = await Topic.find({ subject: subject._id, published: true }).sort({ order: 1, title: 1 }).select('title slug order').lean();
     const ranked = files.map(file => {
       const relative = file.path.slice(rootName.length).replace(/^\//, '');
-      const folder = relative.includes('/') ? relative.split('/')[0] : '';
+      const pathSegments = relative.split('/').filter(Boolean);
+      const directories = pathSegments.slice(0, -1);
+      const semesterFolder = directories.map(semesterForFolder).find(Boolean) || null;
+      const folder = directories.find(segment => !semesterForFolder(segment)) || '';
       const topicIndex = topics.findIndex(topic => [normalize(topic.title), normalize(topic.slug)].includes(normalize(folder)) || [normalize(topic.title), normalize(topic.slug)].some(name => name && normalize(file.name).includes(name)));
-      return { ...file, subject: subject.title, subjectSlug: subject.slug, topic: topicIndex >= 0 ? topics[topicIndex].title : (folder || 'Course materials'), topicOrder: topicIndex >= 0 ? topics[topicIndex].order : Number.MAX_SAFE_INTEGER, _topicIndex: topicIndex };
+      const topic = topicIndex >= 0 ? topics[topicIndex].title : (folder || 'Course materials');
+      const semester = inferCourseSemester(subject.slug || subject.title, `${relative} ${file.name} ${topic}`, semesterFolder);
+      return { ...file, subject: subject.title, subjectSlug: subject.slug, topic, semester, topicOrder: topicIndex >= 0 ? topics[topicIndex].order : Number.MAX_SAFE_INTEGER, _topicIndex: topicIndex };
     }).filter(file => !query || normalize(`${file.name} ${file.topic}`).includes(normalize(query)));
     ranked.sort((a, b) => a.topicOrder - b.topicOrder || (a._topicIndex !== -1 && b._topicIndex !== -1 ? a._topicIndex - b._topicIndex : 0) || collator.compare(a.path, b.path));
     if (ranked.length) result.push({ title: subject.title, slug: subject.slug, order: subject.order, topics: topics.map(topic => ({ title: topic.title, order: topic.order })), files: ranked.map(({ _topicIndex, ...file }) => file) });

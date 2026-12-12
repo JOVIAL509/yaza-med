@@ -266,10 +266,10 @@
   {
     "id": 25,
     "subject": "Biology",
-    "semester": "MIDSEM",
+    "semester": "ENDSEM",
     "title": "BIO_EOS_II_DEF_2014",
     "originalName": "BIO_EOS_II_DEF_2014.doc",
-    "path": "/nyani/Biology/MIDSEM/bio-eos-ii-def-2014.doc",
+    "path": "/nyani/Biology/ENDSEM/bio-eos-ii-def-2014.doc",
     "type": "office",
     "extension": ".doc",
     "bytes": 73728
@@ -926,10 +926,10 @@
   {
     "id": 85,
     "subject": "ICT",
-    "semester": "ENDSEM",
+    "semester": "MIDSEM",
     "title": "M Excel MCQ Questions -",
     "originalName": "M Excel MCQ Questions -.pdf",
-    "path": "/nyani/ICT/ENDSEM/m-excel-mcq-questions.pdf",
+    "path": "/nyani/ICT/MIDSEM/m-excel-mcq-questions.pdf",
     "type": "pdf",
     "extension": ".pdf",
     "bytes": 3404738
@@ -937,10 +937,10 @@
   {
     "id": 86,
     "subject": "ICT",
-    "semester": "ENDSEM",
+    "semester": "MIDSEM",
     "title": "Microsoft Excel MCQ Questions",
     "originalName": "Microsoft Excel MCQ Questions.pdf",
-    "path": "/nyani/ICT/ENDSEM/microsoft-excel-mcq-questions.pdf",
+    "path": "/nyani/ICT/MIDSEM/microsoft-excel-mcq-questions.pdf",
     "type": "pdf",
     "extension": ".pdf",
     "bytes": 598961

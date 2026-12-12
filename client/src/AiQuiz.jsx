@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { ArrowRight, BookOpen, Brain, Check, FileText, LoaderCircle, RotateCcw, Sparkles, Upload } from 'lucide-react';
+import { ArrowRight, BookOpen, Brain, Calculator, Check, FileText, LoaderCircle, RotateCcw, Sparkles, Upload } from 'lucide-react';
 import { api } from './api.js';
 
 const ACCEPTED_FILES = '.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.odt,.odp,.ods,.odg,.rtf,.epub,.txt,.md,.csv,.html,.htm,.tex,.json,.xml,.png,.jpg,.jpeg,.webp,.gif';
@@ -44,7 +44,7 @@ export default function AiQuiz({user}) {
       setShortAnswers(Array(MAX_SHORT_ANSWERS).fill(''));
       setResult(null);
     }catch(e){
-      setError(e.response?.data?.message||(e.response?'Yaza Med AI could not create this quiz. Check the API logs and try again.':'Could not reach the Yaza Med API. Check that the server is running, then try again.'));
+      setError(e.response?.data?.message||(e.response?'Yaza-Med AI could not create this quiz. Check the API logs and try again.':'Could not reach the Yaza Med API. Check that the server is running, then try again.'));
     }finally{
       setLoading(false);
     }
@@ -86,14 +86,15 @@ export default function AiQuiz({user}) {
       <small>YOUR SPACE</small>
       <NavLink to="/dashboard"><BookOpen size={17}/> Dashboard</NavLink>
       <NavLink to="/learn?type=note"><BookOpen size={17}/> Notes</NavLink>
-      <NavLink to="/learn?type=ai-quiz" className="side-active"><Sparkles size={17}/> Yaza Med AI quiz</NavLink>
+      <NavLink to="/learn?type=ai-quiz" className="side-active"><Sparkles size={17}/> Yaza-Med AI</NavLink>
       <NavLink to="/learn?type=practice"><Brain size={17}/> Practice</NavLink>
-      <NavLink to="/nyani"><Sparkles size={17}/> Nyani library</NavLink>
+      <NavLink to="/nyani"><Sparkles size={17}/> Nyani Library</NavLink>
+      <NavLink to="/marks"><Calculator size={17}/> Marks Calculator</NavLink>
       <small>ACCOUNT</small>
       <div className="side-user"><span className="user-avatar">{user.name?.slice(0,1).toUpperCase()}</span><span><b>{user.name}</b><small>Student</small></span></div>
     </aside>
     <section className="workspace-main learn-main ai-quiz-main">
-      <div className="learn-heading"><div className="eyebrow muted">EXAMINER-STYLE ASSESSMENT</div><h1>Yaza Med AI <i>quiz.</i></h1><p>Upload study material for 30 original multiple-choice questions and 3 structured short-answer questions.</p></div>
+      <div className="learn-heading"><div className="eyebrow muted">EXAMINER-STYLE ASSESSMENT</div><h1>Yaza-Med AI<i>.</i></h1><p>Upload study material for 30 original multiple-choice questions and 3 structured short-answer questions.</p></div>
       {error&&<div className="error-message" role="alert">{error}</div>}
       {!quiz&&<section className={`ai-upload-panel ${dragging?'is-dragging':''}`} onDragOver={event=>{event.preventDefault();setDragging(true);}} onDragLeave={()=>setDragging(false)} onDrop={event=>{event.preventDefault();setDragging(false);chooseFile(event.dataTransfer.files?.[0]);}}>
         <input ref={fileInput} type="file" accept={ACCEPTED_FILES} hidden onChange={event=>chooseFile(event.target.files?.[0])}/>

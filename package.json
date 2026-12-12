@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "concurrently \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
     "build": "npm run build --prefix client",
-    "test": "node --test server/test/*.test.js",
+    "test": "node --test server/test/*.test.js client/test/*.test.js",
     "start": "npm start --prefix server",
     "start:production": "npm run build && npm start --prefix server"
   },
