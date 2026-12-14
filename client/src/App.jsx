@@ -130,10 +130,12 @@ function App() {
     {menu && <>
       <button className="mobile-menu-backdrop" type="button" aria-label="Close navigation menu" onClick={()=>setMenu(false)}/>
       <nav className="mobile-dropdown" id="mobile-navigation" aria-label="Mobile navigation">
+        {user && <Link to="/dashboard" onClick={()=>setMenu(false)}><LayoutDashboard size={20} aria-hidden="true"/><span>Dashboard</span></Link>}
         {dashboardFeatures.map(feature=>{
           const FeatureIcon=feature.icon;
           return <Link key={feature.title} to={feature.href} onClick={()=>setMenu(false)}><FeatureIcon size={20} aria-hidden="true"/><span>{feature.title}</span></Link>;
         })}
+        {user?.role === 'admin' && <Link to="/admin" onClick={()=>setMenu(false)}><ShieldCheck size={20} aria-hidden="true"/><span>Content studio</span></Link>}
         {!user && <Link to="/login" onClick={()=>setMenu(false)}><LogIn size={20} aria-hidden="true"/><span>Log in</span></Link>}
       </nav>
     </>}
