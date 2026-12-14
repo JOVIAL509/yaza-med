@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { ArrowRight, BookOpen, Brain, Calculator, Check, FileText, LoaderCircle, RotateCcw, Sparkles, Upload } from 'lucide-react';
 import { api } from './api.js';
 
@@ -9,6 +9,7 @@ const MAX_QUESTIONS = 30;
 const MAX_SHORT_ANSWERS = 3;
 
 export default function AiQuiz({user}) {
+  const location = useLocation();
   const fileInput = useRef(null);
   const [file,setFile]=useState(null);
   const [dragging,setDragging]=useState(false);
@@ -85,9 +86,9 @@ export default function AiQuiz({user}) {
       <Link className="side-brand" to="/dashboard">yaza<span>med</span></Link>
       <small>YOUR SPACE</small>
       <NavLink to="/dashboard"><BookOpen size={17}/> Dashboard</NavLink>
-      <NavLink to="/learn?type=note"><BookOpen size={17}/> Notes</NavLink>
-      <NavLink to="/learn?type=ai-quiz" className="side-active"><Sparkles size={17}/> Yaza-Med AI</NavLink>
-      <NavLink to="/learn?type=practice"><Brain size={17}/> Practice</NavLink>
+      <Link to="/learn?type=note" className={location.pathname === '/learn' && new URLSearchParams(location.search).get('type') === 'note' ? 'side-active' : undefined}><BookOpen size={17}/> Notes</Link>
+      <Link to="/learn?type=ai-quiz" className={location.pathname === '/learn' && new URLSearchParams(location.search).get('type') === 'ai-quiz' ? 'side-active' : undefined}><Sparkles size={17}/> Yaza-Med AI</Link>
+      <Link to="/learn?type=practice" className={location.pathname === '/learn' && new URLSearchParams(location.search).get('type') === 'practice' ? 'side-active' : undefined}><Brain size={17}/> Practice</Link>
       <NavLink to="/nyani"><Sparkles size={17}/> Nyani Library</NavLink>
       <NavLink to="/marks"><Calculator size={17}/> Marks Calculator</NavLink>
       <small>ACCOUNT</small>
