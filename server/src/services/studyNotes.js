@@ -33,19 +33,24 @@ async function storageRequest(endpoint, options = {}) {
 
 async function listDirectory(prefix) {
   const safePrefix = prefix.replace(/^\/+|\/+$/g, '');
-  return storageRequest(`/object/list/${encodeURIComponent(bucket())}`, {
-    method: 'POST', body: JSON.stringify({ prefix: safePrefix, limit: 1000, offset: 0, sortBy: { column: 'name', order: 'asc' } })
-  });
+  const items = [];
+  for (let offset = 0; ; offset += 1000) {
+    const page = await storageRequest(`/object/list/${encodeURIComponent(bucket())}`, {
+      method: 'POST', body: JSON.stringify({ prefix: safePrefix, limit: 1000, offset, sortBy: { column: 'name', order: 'asc' } })
+    });
+    items.push(...page);
+    if (page.length < 1000) return items;
+  }
 }
 
-async function listFolder(prefix) {
+async function listFolder(prefix, getDirectory = listDirectory) {
   const safePrefix = prefix.replace(/^\/+|\/+$/g, '');
-  const items = await listDirectory(safePrefix);
+  const items = await getDirectory(safePrefix);
   const files = [];
   for (const item of items) {
     const path = safePrefix ? `${safePrefix}/${item.name}` : item.name;
     if (!isStorageFolder(item)) files.push({ path, name: item.name, size: item.metadata?.size || null, contentType: item.metadata?.mimetype || null });
-    else if (item.name !== '.' && item.name !== '..') files.push(...await listFolder(path));
+    else if (item.name !== '.' && item.name !== '..') files.push(...await listFolder(path, getDirectory));
   }
   return files;
 }
@@ -124,12 +129,18 @@ export async function listStudyNotes({ subject: subjectFilter, query } = {}) {
   const subjects = await Subject.find({ published: true }).sort({ order: 1, title: 1 }).lean();
   const wanted = normalize(subjectFilter);
   const selected = wanted ? subjects.filter(subject => normalize(subject.title) === wanted || normalize(subject.slug) === wanted) : subjects;
-  const rootItems = await listDirectory('');
+  // Share directory listings across subject searches within this request.
+  const directories = new Map();
+  const getDirectory = prefix => {
+    if (!directories.has(prefix)) directories.set(prefix, listDirectory(prefix));
+    return directories.get(prefix);
+  };
+  const rootItems = await getDirectory('');
   const result = [];
   for (const subject of selected) {
-    const rootName = await findSubjectFolder(subject, rootItems);
+    const rootName = await findSubjectFolder(subject, rootItems, getDirectory);
     if (!rootName) continue;
-    const files = await listFolder(rootName);
+    const files = await listFolder(rootName, getDirectory);
     const topics = await Topic.find({ subject: subject._id, published: true }).sort({ order: 1, title: 1 }).select('title slug order').lean();
     const ranked = files.map(file => {
       const relative = file.path.slice(rootName.length).replace(/^\//, '');

@@ -631,7 +631,7 @@ function Learn({user}) {
           if(live)setItems(data.items||[]);
         }
       }catch(e){
-        if(live){setError(e.response?.data?.message||'Unable to load learning materials. Please try again.');setLoadError(true);}
+        if(live){setError(e.response?.data?.message||(e.code==='ECONNABORTED'?'Learning materials are taking too long to load. Please try again.':!e.response?'The learning server could not be reached. Please try again.':'Unable to load learning materials. Please try again.'));setLoadError(true);}
       }finally{
         if(live)setLoading(false);
       }

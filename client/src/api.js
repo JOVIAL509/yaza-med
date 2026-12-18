@@ -16,6 +16,11 @@ const apiBaseUrl = (() => {
 })();
 
 export const api = axios.create({ baseURL: apiBaseUrl, timeout: 20000 });
+// Storage-backed learning pages can take longer during a Render cold start.
+api.interceptors.request.use(config => {
+  if (config.method === 'get' && ['/content', '/questions', '/notes'].includes(config.url)) config.timeout = 120000;
+  return config;
+});
 api.interceptors.request.use(config => { const token = localStorage.getItem('yaza-token'); if (token) config.headers.Authorization = `Bearer ${token}`; return config; });
 api.interceptors.response.use(response => response, error => {
   if (error.response?.status === 404) {
