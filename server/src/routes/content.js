@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { Content, Subject, Topic, Question, Attempt, Bookmark, Progress, User } from '../models/index.js';
 import { authenticate, adminOnly } from '../middleware/auth.js';
 import { listStudyNotes, createStudyNoteLink } from '../services/studyNotes.js';
+import { listStoragePracticeQuestions } from '../services/practiceQuestions.js';
 const router = Router();
 router.get('/notes', authenticate, async (req, res, next) => {
   try { res.json(await listStudyNotes({ subject: req.query.subject, query: req.query.q })); } catch (e) { next(e); }
@@ -40,12 +41,38 @@ router.get('/content/:id', async (req, res, next) => {
     res.json(item);
   } catch (e) { next(e); }
 });
-router.get('/questions', authenticate, async (req, res, next) => { try { const filter = { status: 'published' }; if (req.query.subject) { const subject = await Subject.findOne({ $or: [{ _id: /^[0-9a-f]{24}$/i.test(req.query.subject) ? req.query.subject : null }, { slug: String(req.query.subject).toLowerCase() }] }).select('_id').lean(); if (!subject) return res.json([]); filter.subject = subject._id; } if (req.query.topic) filter.topic = req.query.topic; const rows = await Question.find(filter).select('-answer -explanation').limit(Math.min(30, Number(req.query.limit) || 10)).lean(); res.json(rows); } catch (e) { next(e); } });
+router.get('/questions', authenticate, async (req, res, next) => {
+  try {
+    const filter = { status: 'published' };
+    if (req.query.subject) {
+      const subject = await Subject.findOne({ $or: [{ _id: /^[0-9a-f]{24}$/i.test(req.query.subject) ? req.query.subject : null }, { slug: String(req.query.subject).toLowerCase() }] }).select('_id').lean();
+      if (!subject) return res.json([]);
+      filter.subject = subject._id;
+    }
+    if (req.query.topic) filter.topic = req.query.topic;
+    const limit = Math.max(1, Math.min(30, Number(req.query.limit) || 10));
+    const rows = await Question.find(filter).select('-answer -explanation').limit(limit).lean();
+    if (rows.length < limit && !req.query.topic && process.env.SUPABASE_PRACTICE_BUCKET) {
+      const subjects = await Subject.find({ published: true }).select('title slug').lean();
+      const stored = await listStoragePracticeQuestions(subjects);
+      rows.push(...stored.filter(q => !filter.subject || String(q.subject) === String(filter.subject))
+        .slice(0, limit - rows.length).map(({ answer, explanation, ...question }) => question));
+    }
+    res.json(rows);
+  } catch (e) { next(e); }
+});
 router.post('/attempts', authenticate, async (req, res, next) => {
   try {
     const answers = Array.isArray(req.body?.responses) ? req.body.responses.slice(0, 100) : [];
     if (!answers.length) return res.status(400).json({ message: 'Submit at least one answer.' });
-    const ids = answers.map(x => x.question), questions = await Question.find({ _id: { $in: ids }, status: 'published' }).lean();
+    const ids = answers.map(x => x.question).filter(id => typeof id === 'string' && /^[0-9a-f]{24}$/i.test(id));
+    const questions = await Question.find({ _id: { $in: ids }, status: 'published' }).lean();
+    if (process.env.SUPABASE_PRACTICE_BUCKET && questions.length < new Set(ids).size) {
+      const subjects = await Subject.find({ published: true }).select('title slug').lean();
+      const stored = await listStoragePracticeQuestions(subjects);
+      const wanted = new Set(ids.map(id => id.toLowerCase()));
+      questions.push(...stored.filter(q => wanted.has(q._id)));
+    }
     const byId = new Map(questions.map(q => [String(q._id), q]));
     const responses = answers.filter(a => byId.has(String(a.question))).map(a => ({ question: a.question, answer: Number(a.answer), correct: Number(a.answer) === byId.get(String(a.question)).answer }));
     if (!responses.length) return res.status(400).json({ message: 'No valid published questions were submitted.' });
