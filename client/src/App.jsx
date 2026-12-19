@@ -440,6 +440,8 @@ function Auth({ mode, onLogin }) {
 }
 function NotesLibrary({user, practice=false}) {
   const fileEndpoint=practice?'/practice-files':'/notes';
+  const [pdfPreview,setPdfPreview]=useState(null);
+  useEffect(()=>()=>{if(pdfPreview)URL.revokeObjectURL(pdfPreview.url);},[pdfPreview]);
   const [availableSubjects,setAvailableSubjects]=useState([]);
   const [selectedSubject,setSelectedSubject]=useState(null);
   const [noteGroups,setNoteGroups]=useState([]);
@@ -551,8 +553,9 @@ function NotesLibrary({user, practice=false}) {
     <section className="workspace-main learn-main">
       <div className="learn-heading"><div className="eyebrow muted">A GOOD PLACE TO BEGIN</div><h1>{selectedSubject?`${selectedSubject.title} ${practice?'practice':'notes'}`:practice?'Practice questions':'Notes library'}<i>.</i></h1><p>{selectedSubject?'Choose a file to view online or download.':practice?'Choose a subject to browse practice papers.':query.trim()?'Search results across your notes library.':'Choose a subject to explore its study notes.'}</p></div>
       {notice&&<div className="success-message" role="status">{notice}</div>}
+      {pdfPreview&&<div className="modal-backdrop" onClick={()=>setPdfPreview(null)}><article className="reader-modal" onClick={event=>event.stopPropagation()}><button className="modal-close" onClick={()=>setPdfPreview(null)} aria-label="Close PDF preview"><X size={18}/></button><h2>{pdfPreview.name}</h2><iframe title={pdfPreview.name} src={pdfPreview.url} style={{width:'100%',height:'70vh',border:0}}/></article></div>}
       {error&&<ErrorNotice message={error} onRetry={retryKind==='subjects'?()=>setSubjectsRetry(value=>value+1):retryKind==='notes'?()=>setNotesRetry(value=>value+1):undefined}/>}
-      {query.trim()&&!selectedSubject&&<div className="notes-subject-toolbar"><button className="button-outline" onClick={()=>{setQuery('');setNoteGroups([]);}}><ArrowLeft size={14}/> Browse subjects</button><label><Search size={15}/><input aria-label="Search all notes" placeholder="Search note titles or topics" value={query} onChange={event=>setQuery(event.target.value)}/></label></div>}
+      {query.trim()&&!selectedSubject&&<div className="notes-subject-toolbar"><button className="button-outline" onClick={()=>{setQuery('');setNoteGroups([]);}}><ArrowLeft size={14}/> Browse subjects</button><label><Search size={15}/><input aria-label={practice?'Search all practice papers':'Search all notes'} placeholder={practice?'Search practice titles or topics':'Search note titles or topics'} value={query} onChange={event=>setQuery(event.target.value)}/></label></div>}
       {(selectedSubject||query.trim())&&files.length>0&&<div className="notes-semester-tabs" role="group" aria-label="Filter notes by exam section">{semesterTabs.map(([value,label])=><button key={value} type="button" className={semesterFilter===value?'selected':''} aria-pressed={semesterFilter===value} onClick={()=>setSemesterFilter(value)}>{label}<span>{semesterCounts[value]}</span></button>)}</div>}
       {query.trim()&&!selectedSubject
         ? loadingSubjects||loadingNotes?<div className="content-skeleton"><i/><i/><i/></div>
@@ -575,7 +578,7 @@ function NotesLibrary({user, practice=false}) {
         : <>
           <div className="notes-subject-toolbar">
             <button className="button-outline" onClick={()=>{setSelectedSubject(null);setNoteGroups([]);setError('');setQuery('');setSemesterFilter('ALL');}}><ArrowLeft size={14}/> All subjects</button>
-            <label><Search size={15}/><input aria-label="Search notes" placeholder="Search notes" value={query} onChange={event=>setQuery(event.target.value)}/></label>
+            <label><Search size={15}/><input aria-label={practice?'Search practice papers':'Search notes'} placeholder={practice?'Search practice papers':'Search notes'} value={query} onChange={event=>setQuery(event.target.value)}/></label>
           </div>
           {loadingNotes?<div className="content-skeleton"><i/><i/><i/></div>
             : retryKind==='notes'?null:visibleFiles.length
@@ -650,6 +653,17 @@ function Learn({user}) {
     const officeFile=officeDocument(file.name);
     const mimeType=notePreviewMimeType(file);
     if(!officeFile&&!mimeType){setError('Online preview is not available for this file type. Use Download instead.');return;}
+    if(mimeType==='application/pdf'){
+      try{
+        const {data}=await api.get(`${fileEndpoint}/link`,{params:{path:file.path,download:'0'}});
+        const response=await fetch(data.url);
+        if(!response.ok)throw new Error('Could not load this PDF for preview.');
+        const url=URL.createObjectURL(new Blob([await response.arrayBuffer()],{type:'application/pdf'}));
+        setPdfPreview({url,name:file.name});
+        rememberNote(file,subjectContext);
+      }catch(e){setError(e.response?.data?.message||e.message||'Could not preview this PDF.');}
+      return;
+    }
     const popup=window.open('about:blank','_blank');
     try{
       const {data}=await api.get('/notes/link',{params:{path:file.path,download:'0'}});
