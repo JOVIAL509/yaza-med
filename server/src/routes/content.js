@@ -8,7 +8,7 @@ router.get('/practice-files', authenticate, async (req, res, next) => {
   try {
     const storageBucket = process.env.SUPABASE_PRACTICE_BUCKET;
     if (!storageBucket) return res.status(503).json({ message: 'Practice file storage is not configured.' });
-    res.json(await listStudyNotes({ subject: req.query.subject, query: req.query.q, storageBucket }));
+    res.json(await listStudyNotes({ subject: req.query.subject, query: req.query.q, storageBucket, useOutlineFirst: true }));
   } catch (e) { next(e); }
 });
 router.get('/practice-files/link', authenticate, async (req, res, next) => {

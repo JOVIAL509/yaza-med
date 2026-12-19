@@ -79,7 +79,7 @@ const courseSemesterKeywords = {
     ENDSEM: ['web browser', 'email application', 'e mail', 'learning resource', 'microsoft access', 'database', 'dbms', 'stata', 'website design', 'website development']
   },
   language: {
-    MIDSEM: ['effective communication', 'communication channel', 'communication barrier', 'non verbal communication', 'body language', 'oral communication', 'effective speech', 'presentation', '7 cs principle', 'aida principle', 'pass principle'],
+    MIDSEM: ['effective communication', 'communication channel', 'communication barrier', 'barriers to effective communication', 'non verbal communication', 'body language', 'oral communication', 'visual communication', 'types of communication', 'levels of communication', 'sound language', 'time language', 'space language', 'effective speech', 'presentation', '7 cs principle', 'aida principle', 'pass principle', 'kiss principle'],
     ENDSEM: ['academic essay', 'essay writing', 'thesis statement', 'documentation', 'citation', 'bibliography', 'mla', 'apa', 'technical writing', 'research paper', 'business writing', 'business letter', 'business proposal', 'meeting minutes', 'formal report']
   },
   mathematics: {
@@ -92,13 +92,13 @@ const courseSemesterKeywords = {
   }
 };
 
-function inferCourseSemester(subject, value, explicitSemester = null) {
-  if (explicitSemester) return explicitSemester;
+function inferCourseSemester(subject, value, explicitSemester = null, useOutlineFirst = false) {
   const outline = courseSemesterKeywords[normalize(subject).replace(/ /g, '')];
-  if (!outline) return null;
+  if (!outline) return explicitSemester;
   const text = normalize(value);
   const matches = Object.entries(outline).filter(([, keywords]) => keywords.some(keyword => text.includes(normalize(keyword))));
-  return matches.length === 1 ? matches[0][0] : null;
+  const inferred = matches.length === 1 ? matches[0][0] : null;
+  return useOutlineFirst ? (inferred || explicitSemester) : (explicitSemester || inferred);
 }
 
 export async function findSubjectFolder(subject, rootItems, getDirectory = listDirectory) {
@@ -130,7 +130,7 @@ export async function findSubjectFolder(subject, rootItems, getDirectory = listD
   return null;
 }
 
-export async function listStudyNotes({ subject: subjectFilter, query, storageBucket = bucket() } = {}) {
+export async function listStudyNotes({ subject: subjectFilter, query, storageBucket = bucket(), useOutlineFirst = false } = {}) {
   const subjects = await Subject.find({ published: true }).sort({ order: 1, title: 1 }).lean();
   const wanted = normalize(subjectFilter);
   const selected = wanted ? subjects.filter(subject => normalize(subject.title) === wanted || normalize(subject.slug) === wanted) : subjects;
@@ -155,7 +155,8 @@ export async function listStudyNotes({ subject: subjectFilter, query, storageBuc
       const folder = directories.find(segment => !semesterForFolder(segment)) || '';
       const topicIndex = topics.findIndex(topic => [normalize(topic.title), normalize(topic.slug)].includes(normalize(folder)) || [normalize(topic.title), normalize(topic.slug)].some(name => name && normalize(file.name).includes(name)));
       const topic = topicIndex >= 0 ? topics[topicIndex].title : (folder || 'Course materials');
-      const semester = inferCourseSemester(subject.slug || subject.title, `${relative} ${file.name} ${topic}`, semesterFolder);
+      const classificationText = useOutlineFirst ? `${file.name} ${folder} ${topic}` : `${relative} ${file.name} ${topic}`;
+      const semester = inferCourseSemester(subject.slug || subject.title, classificationText, semesterFolder, useOutlineFirst);
       return { ...file, subject: subject.title, subjectSlug: subject.slug, topic, semester, topicOrder: topicIndex >= 0 ? topics[topicIndex].order : Number.MAX_SAFE_INTEGER, _topicIndex: topicIndex };
     }).filter(file => !query || normalize(`${file.name} ${file.topic}`).includes(normalize(query)));
     ranked.sort((a, b) => a.topicOrder - b.topicOrder || (a._topicIndex !== -1 && b._topicIndex !== -1 ? a._topicIndex - b._topicIndex : 0) || collator.compare(a.path, b.path));
