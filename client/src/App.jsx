@@ -543,7 +543,7 @@ function NotesLibrary({user, practice=false}) {
       <NavLink to="/dashboard"><LayoutDashboard size={17}/> Dashboard</NavLink>
       {sections.map(section=>section.slug==='high-yield'
         ? <NavLink key={section.slug} to="/nyani"><section.icon size={17}/>Nyani Library</NavLink>
-        : <Link key={section.slug} to={`/learn?type=${section.slug}`} className={section.slug==='note'?'active':''}><section.icon size={17}/>{section.small}</Link>)}
+        : <Link key={section.slug} to={`/learn?type=${section.slug}`} className={section.slug===(practice?'practice':'note')?'active':''} aria-current={section.slug===(practice?'practice':'note')?'page':undefined}><section.icon size={17}/>{section.small}</Link>)}
       <NavLink to="/marks"><Calculator size={17}/>Marks Calculator</NavLink>
       <small>ACCOUNT</small>
       <div className="side-user"><span className="user-avatar">{user.name?.slice(0,1).toUpperCase()}</span><span><b>{user.name}</b><small>Student</small></span></div>
