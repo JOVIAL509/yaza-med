@@ -103,6 +103,11 @@ function inferCourseSemester(subject, value, explicitSemester = null) {
 
 export async function findSubjectFolder(subject, rootItems, getDirectory = listDirectory) {
   const names = new Set([normalize(subject.slug), normalize(subject.title)]);
+  const aliases = {
+    ict: ['information and communication technology', 'information communication technology', 'information technology', 'ict studies'],
+    language: ['english', 'english language', 'language studies', 'communication skills', 'language and communication']
+  };
+  for (const name of aliases[normalize(subject.slug)] || []) names.add(name);
   const queue = rootItems
     .filter(isStorageFolder)
     .filter(item => item.name !== '.' && item.name !== '..')
