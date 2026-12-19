@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { ArrowRight, BookOpen, Brain, Calculator, Check, FileText, LoaderCircle, RotateCcw, Sparkles, Upload } from 'lucide-react';
 import { api } from './api.js';
@@ -7,19 +7,27 @@ const ACCEPTED_FILES = '.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.odt,.odp,.ods,.od
 const MAX_FILE_SIZE = 15 * 1024 * 1024;
 const MAX_QUESTIONS = 30;
 const MAX_SHORT_ANSWERS = 3;
+const emptyShortAnswers=()=>Array.from({length:MAX_SHORT_ANSWERS},()=>({}));
+function questionParts(prompt){
+  const markers=[...prompt.matchAll(/\(([a-z])\)\s*/gi)];
+  if(!markers.length)return [{label:'a',text:prompt}];
+  return markers.map((match,index)=>({label:match[1].toLowerCase(),text:prompt.slice(match.index+match[0].length,markers[index+1]?.index??prompt.length).trim()}));
+}
 
 export default function AiQuiz({user}) {
   const location = useLocation();
   const fileInput = useRef(null);
+  const resultsRef = useRef(null);
   const [file,setFile]=useState(null);
   const [dragging,setDragging]=useState(false);
   const [quiz,setQuiz]=useState(null);
   const [answers,setAnswers]=useState({});
-  const [shortAnswers,setShortAnswers]=useState(Array(MAX_SHORT_ANSWERS).fill(''));
+  const [shortAnswers,setShortAnswers]=useState(emptyShortAnswers);
   const [result,setResult]=useState(null);
   const [loading,setLoading]=useState(false);
   const [submitting,setSubmitting]=useState(false);
   const [error,setError]=useState('');
+  useEffect(()=>{if(result)resultsRef.current?.scrollIntoView({behavior:'smooth',block:'start'});},[result]);
 
   const chooseFile=nextFile=>{
     setError('');
@@ -28,7 +36,7 @@ export default function AiQuiz({user}) {
     setFile(nextFile);
     setQuiz(null);
     setAnswers({});
-    setShortAnswers(Array(MAX_SHORT_ANSWERS).fill(''));
+    setShortAnswers(emptyShortAnswers());
     setResult(null);
   };
 
@@ -42,7 +50,7 @@ export default function AiQuiz({user}) {
       const {data}=await api.post('/ai-quiz/generate',formData,{timeout:180000});
       setQuiz(data);
       setAnswers({});
-      setShortAnswers(Array(MAX_SHORT_ANSWERS).fill(''));
+      setShortAnswers(emptyShortAnswers());
       setResult(null);
     }catch(e){
       setError(e.response?.data?.message||(e.code==='ECONNABORTED'?'Quiz generation took too long. Please try a smaller document.':e.response?'Yaza-Med AI could not create this quiz. Please try again.':'Could not reach the Yaza Med API. Please try again when the server is online.'));
@@ -59,7 +67,7 @@ export default function AiQuiz({user}) {
       const {data}=await api.post('/ai-quiz/submit',{
         quizToken:quiz.quizToken,
         answers:quiz.questions.map((_,index)=>answers[index]),
-        shortAnswers
+        shortAnswers:shortAnswers.map(parts=>Object.entries(parts).map(([label,value])=>`(${label}) ${value}`).join('\n').slice(0,5000))
       });
       setResult(data);
     }catch(e){
@@ -73,13 +81,13 @@ export default function AiQuiz({user}) {
     setFile(null);
     setQuiz(null);
     setAnswers({});
-    setShortAnswers(Array(MAX_SHORT_ANSWERS).fill(''));
+    setShortAnswers(emptyShortAnswers());
     setResult(null);
     setError('');
     if(fileInput.current)fileInput.current.value='';
   };
 
-  const completedAnswers=Object.keys(answers).length+shortAnswers.filter(answer=>answer.trim()).length;
+  const completedAnswers=Object.keys(answers).length+shortAnswers.filter(parts=>Object.values(parts).some(answer=>answer.trim())).length;
   const totalAnswers=MAX_QUESTIONS+MAX_SHORT_ANSWERS;
   return <main className="workspace">
     <aside className="side-nav">
@@ -124,19 +132,21 @@ export default function AiQuiz({user}) {
         <section className="ai-question-section"><div className="ai-section-title"><span>02</span><div><h2>Structured short answer</h2><p>Answer each labeled part; each question is worth 10 marks.</p></div><b>3 QUESTIONS</b></div>
           {quiz.shortAnswerQuestions.map((question,index)=><article className="ai-question-card ai-short-answer-card" key={index}>
             <div className="ai-question-number">QUESTION {String(index+1).padStart(2,'0')}</div>
-            <h3>{question.prompt}</h3>
-            <textarea value={shortAnswers[index]} maxLength={5000} onChange={event=>setShortAnswers(current=>current.map((answer,i)=>i===index?event.target.value:answer))} placeholder="Answer the labeled parts here…" aria-label={`Short answer ${index+1}`}/>
+            {questionParts(question.prompt).map(part=><label className="ai-answer-part" style={{display:'grid',gap:8,marginTop:16}} key={part.label}>
+              <b>({part.label}) {part.text}</b>
+              <textarea value={shortAnswers[index]?.[part.label]||''} maxLength={1200} onChange={event=>{const value=event.target.value;setShortAnswers(current=>current.map((answer,i)=>i===index?{...answer,[part.label]:value}:answer));}} placeholder={`Answer part ${part.label}…`} aria-label={`Question ${index+1}, part ${part.label}`}/>
+            </label>)}
           </article>)}
         </section>
         <button className="button-primary ai-submit-button" disabled={submitting} onClick={submit}>{submitting?<><LoaderCircle className="ai-spinner" size={16}/> Checking your answers…</>:<>Finish and see my score <ArrowRight size={15}/></>}</button>
       </div>}
-      {result&&<section className="ai-results">
-        <div className="ai-score-card"><div className="ai-score-icon"><Check size={22}/></div><div className="eyebrow muted">YOUR MULTIPLE-CHOICE SCORE</div><strong>{result.score}<span> / {result.total}</span></strong><p>{result.percentage}% correct · Short answers are ready for self-review below.</p><button className="button-outline" onClick={reset}><RotateCcw size={14}/> Try another handout</button></div>
+      {result&&<section className="ai-results" ref={resultsRef}>
+        <div className="ai-score-card"><div className="ai-score-icon"><Check size={22}/></div><div className="eyebrow muted">YOUR MULTIPLE-CHOICE SCORE</div><strong>{result.percentage}%</strong><p>{result.score} of {result.total} correct · Short answers are ready for self-review below.</p><button className="button-outline" onClick={reset}><RotateCcw size={14}/> Try another handout</button></div>
         <div className="ai-section-title"><span>01</span><div><h2>Multiple-choice review</h2><p>Review the correct option and explanation for each question.</p></div></div>
         {result.questions.map((question,index)=><article className={`ai-review-card ${question.correct?'is-correct':'is-incorrect'}`} key={index}>
           <div className="ai-question-number">QUESTION {String(index+1).padStart(2,'0')} · {question.correct?'CORRECT':'REVIEW'}</div><h3>{question.prompt}</h3>
           <div className="ai-review-answer"><b>Your answer:</b> {question.selectedAnswer===null?'Not answered':question.options[question.selectedAnswer]}</div>
-          {!question.correct&&<div className="ai-review-answer"><b>Correct answer:</b> {question.options[question.correctAnswer]}</div>}
+          <div className="ai-review-answer"><b>Correct answer:</b> {question.options[question.correctAnswer]}</div>
           <p>{question.explanation}</p>
         </article>)}
         <div className="ai-section-title ai-saq-review-title"><span>02</span><div><h2>Short-answer review</h2><p>Compare your response with the model answer and 10-mark guide.</p></div></div>
