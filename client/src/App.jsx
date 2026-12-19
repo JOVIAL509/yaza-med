@@ -5,6 +5,7 @@ import { api } from './api.js';
 import Nyani from './Nyani.jsx';
 import AiQuiz from './AiQuiz.jsx';
 import MarksCalculator from './MarksCalculator.jsx';
+import PdfReader from './PdfReader.jsx';
 import { createOfficeViewerUrl } from './officeViewer.js';
 import './learningFeatures.css';
 
@@ -553,7 +554,7 @@ function NotesLibrary({user, practice=false}) {
     <section className="workspace-main learn-main">
       <div className="learn-heading"><div className="eyebrow muted">A GOOD PLACE TO BEGIN</div><h1>{selectedSubject?`${selectedSubject.title} ${practice?'practice':'notes'}`:practice?'Practice questions':'Notes library'}<i>.</i></h1><p>{selectedSubject?'Choose a file to view online or download.':practice?'Choose a subject to browse practice papers.':query.trim()?'Search results across your notes library.':'Choose a subject to explore its study notes.'}</p></div>
       {notice&&<div className="success-message" role="status">{notice}</div>}
-      {pdfPreview&&<div className="modal-backdrop" onClick={()=>setPdfPreview(null)}><article className="reader-modal" onClick={event=>event.stopPropagation()}><button className="modal-close" onClick={()=>setPdfPreview(null)} aria-label="Close PDF preview"><X size={18}/></button><h2>{pdfPreview.name}</h2><iframe title={pdfPreview.name} src={pdfPreview.url} style={{width:'100%',height:'70vh',border:0}}/></article></div>}
+      {pdfPreview&&<PdfReader key={pdfPreview.url} url={pdfPreview.url} name={pdfPreview.name} onClose={()=>setPdfPreview(null)}/>}
       {error&&<ErrorNotice message={error} onRetry={retryKind==='subjects'?()=>setSubjectsRetry(value=>value+1):retryKind==='notes'?()=>setNotesRetry(value=>value+1):undefined}/>}
       {query.trim()&&!selectedSubject&&<div className="notes-subject-toolbar"><button className="button-outline" onClick={()=>{setQuery('');setNoteGroups([]);}}><ArrowLeft size={14}/> Browse subjects</button><label><Search size={15}/><input aria-label={practice?'Search all practice papers':'Search all notes'} placeholder={practice?'Search practice titles or topics':'Search note titles or topics'} value={query} onChange={event=>setQuery(event.target.value)}/></label></div>}
       {(selectedSubject||query.trim())&&files.length>0&&<div className="notes-semester-tabs" role="group" aria-label="Filter notes by exam section">{semesterTabs.map(([value,label])=><button key={value} type="button" className={semesterFilter===value?'selected':''} aria-pressed={semesterFilter===value} onClick={()=>setSemesterFilter(value)}>{label}<span>{semesterCounts[value]}</span></button>)}</div>}
