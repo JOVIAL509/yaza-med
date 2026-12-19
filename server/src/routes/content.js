@@ -4,6 +4,22 @@ import { authenticate, adminOnly } from '../middleware/auth.js';
 import { listStudyNotes, createStudyNoteLink } from '../services/studyNotes.js';
 import { listStoragePracticeQuestions } from '../services/practiceQuestions.js';
 const router = Router();
+router.get('/practice-files', authenticate, async (req, res, next) => {
+  try {
+    const storageBucket = process.env.SUPABASE_PRACTICE_BUCKET;
+    if (!storageBucket) return res.status(503).json({ message: 'Practice file storage is not configured.' });
+    res.json(await listStudyNotes({ subject: req.query.subject, query: req.query.q, storageBucket }));
+  } catch (e) { next(e); }
+});
+router.get('/practice-files/link', authenticate, async (req, res, next) => {
+  try {
+    const storageBucket = process.env.SUPABASE_PRACTICE_BUCKET;
+    const { path, download } = req.query;
+    if (!storageBucket) return res.status(503).json({ message: 'Practice file storage is not configured.' });
+    if (typeof path !== 'string' || !path || path.startsWith('/') || path.split('/').some(part => !part || part === '.' || part === '..')) return res.status(400).json({ message: 'Choose a valid practice file.' });
+    res.json({ url: await createStudyNoteLink(path, download === '1', storageBucket) });
+  } catch (e) { next(e); }
+});
 router.get('/notes', authenticate, async (req, res, next) => {
   try { res.json(await listStudyNotes({ subject: req.query.subject, query: req.query.q })); } catch (e) { next(e); }
 });

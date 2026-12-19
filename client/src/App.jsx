@@ -438,7 +438,8 @@ function Auth({ mode, onLogin }) {
     </form>
   </main>;
 }
-function NotesLibrary({user}) {
+function NotesLibrary({user, practice=false}) {
+  const fileEndpoint=practice?'/practice-files':'/notes';
   const [availableSubjects,setAvailableSubjects]=useState([]);
   const [selectedSubject,setSelectedSubject]=useState(null);
   const [noteGroups,setNoteGroups]=useState([]);
@@ -473,12 +474,12 @@ function NotesLibrary({user}) {
     setError('');
     setRetryKind('');
     setNoteGroups([]);
-    api.get('/notes',{params:{subject:selectedSubject?.slug,q:query.trim()||undefined}})
+    api.get(fileEndpoint,{timeout:120000,params:{subject:selectedSubject?.slug,q:query.trim()||undefined}})
       .then(({data})=>{if(live)setNoteGroups(data||[]);})
       .catch(e=>{if(live){setError(e.response?.data?.message||'Unable to load notes. Please try again.');setRetryKind('notes');}})
       .finally(()=>{if(live)setLoadingNotes(false);});
     return()=>{live=false;};
-  },[selectedSubject,query,notesRetry]);
+  },[selectedSubject,query,notesRetry,fileEndpoint]);
 
   const openStorageNote=async (file,subjectContext=selectedSubject)=>{
     setError('');
@@ -491,7 +492,7 @@ function NotesLibrary({user}) {
     }
     const popup=window.open('about:blank','_blank');
     try{
-      const {data}=await api.get('/notes/link',{params:{path:file.path,download:'0'}});
+      const {data}=await api.get(`${fileEndpoint}/link`,{params:{path:file.path,download:'0'}});
       let url;
       if(officeFile){
         url=createOfficeViewerUrl(data.url);
@@ -515,7 +516,7 @@ function NotesLibrary({user}) {
     setError('');
     setNotice('');
     try{
-      const {data}=await api.get('/notes/link',{params:{path:file.path,download:'1'}});
+      const {data}=await api.get(`${fileEndpoint}/link`,{params:{path:file.path,download:'1'}});
       const link=document.createElement('a');
       link.href=data.url;
       link.download=file.name;
@@ -548,7 +549,7 @@ function NotesLibrary({user}) {
       <div className="side-user"><span className="user-avatar">{user.name?.slice(0,1).toUpperCase()}</span><span><b>{user.name}</b><small>Student</small></span></div>
     </aside>
     <section className="workspace-main learn-main">
-      <div className="learn-heading"><div className="eyebrow muted">A GOOD PLACE TO BEGIN</div><h1>{selectedSubject?`${selectedSubject.title} notes`:'Notes library'}<i>.</i></h1><p>{query.trim()&&!selectedSubject?'Search results across your notes library.':selectedSubject?'Choose a file to view online or download.':'Choose a subject to explore its study notes.'}</p></div>
+      <div className="learn-heading"><div className="eyebrow muted">A GOOD PLACE TO BEGIN</div><h1>{selectedSubject?`${selectedSubject.title} ${practice?'practice':'notes'}`:practice?'Practice questions':'Notes library'}<i>.</i></h1><p>{selectedSubject?'Choose a file to view online or download.':practice?'Choose a subject to browse practice papers.':query.trim()?'Search results across your notes library.':'Choose a subject to explore its study notes.'}</p></div>
       {notice&&<div className="success-message" role="status">{notice}</div>}
       {error&&<ErrorNotice message={error} onRetry={retryKind==='subjects'?()=>setSubjectsRetry(value=>value+1):retryKind==='notes'?()=>setNotesRetry(value=>value+1):undefined}/>}
       {query.trim()&&!selectedSubject&&<div className="notes-subject-toolbar"><button className="button-outline" onClick={()=>{setQuery('');setNoteGroups([]);}}><ArrowLeft size={14}/> Browse subjects</button><label><Search size={15}/><input aria-label="Search all notes" placeholder="Search note titles or topics" value={query} onChange={event=>setQuery(event.target.value)}/></label></div>}
@@ -669,6 +670,7 @@ function Learn({user}) {
   if(type==='quick-lesson')return <Navigate to="/learn?type=note" replace/>;
   if(showFeatureDirectory)return <LearningFeatureDirectory user={user}/>;
   if(type==='note')return <NotesLibrary user={user}/>;
+  if(type==='practice')return <NotesLibrary user={user} practice/>;
   if(type==='ai-quiz')return <AiQuiz user={user}/>;
   return <main className="workspace"><aside className="side-nav" aria-label="Learning space navigation"><Link to="/dashboard" className="side-brand"><span className="brand-symbol" aria-hidden="true"><span></span><span></span><span></span></span> yaza<span>med</span></Link><small>YOUR SPACE</small>{sections.map(s=>s.slug==='high-yield'?<NavLink key={s.slug} to='/nyani'><s.icon size={20}/>Nyani Library</NavLink>:<button key={s.slug} className={type===s.slug?'side-active':''} onClick={()=>chooseType(s.slug)}><s.icon size={20}/>{s.small}</button>)}<NavLink to="/marks"><Calculator size={20}/>Marks Calculator</NavLink><small>ACCOUNT</small><div className="side-user"><span className="user-avatar">{user.name?.slice(0,1).toUpperCase()}</span><span><b>{user.name}</b><small>Student</small></span></div></aside><section className="workspace-main learn-main"><div className="learn-heading"><div className="eyebrow muted">A GOOD PLACE TO BEGIN</div><h1>{title}<i>.</i></h1><p>Small, steady steps make a strong foundation.</p></div><div className="learn-controls"><div className="learn-filters"><label><Search size={15}/><input placeholder="Search materials" value={q} onChange={e=>setQ(e.target.value)} onKeyDown={e=>e.key==='Enter'&&setPage(1)}/><button className="search-submit" onClick={()=>{setPage(1);document.activeElement.blur()}}>Go</button></label><select aria-label="Filter subject" value={subject} onChange={e=>{setSubject(e.target.value);setPage(1)}}><option value="">All subjects</option>{subjects.map(s=><option value={s.name} key={s.name}>{s.name}</option>)}</select></div></div>{error&&<ErrorNotice message={error} onRetry={loadError?()=>setReload(value=>value+1):undefined}/>}{loading?<div className="content-skeleton"><i/><i/><i/></div>:type==='practice'?<><div className="quiz-help"><span><CircleHelp size={18}/></span><div><b>Learn from every answer.</b><small>Your choices stay private. When you submit, you’ll see the correct answers and explanations.</small></div><span className="quiz-count">{questions.length} QUESTIONS</span></div>{questions.length?<div className="question-list">{questions.map((item,i)=><article className="question-card" key={item._id}><div className="question-meta"><span>QUESTION {String(i+1).padStart(2,'0')}</span><span>{item.difficulty||'medium'} · {item.topic?.title||'Core concepts'}</span></div><h3>{item.prompt}</h3><div className="option-list">{(item.options||[]).map((option,index)=><label key={index} className={responses[item._id]===index?'option-selected':''}><input type="radio" name={item._id} checked={responses[item._id]===index} onChange={()=>setResponses({...responses,[item._id]:index})}/><span className="option-letter">{String.fromCharCode(65+index)}</span>{option}</label>)}</div>{result&&<div className={`answer-feedback ${result.explanations.find(x=>x.question===item._id)?.correct?'good':'needs-work'}`}><b>{result.explanations.find(x=>x.question===item._id)?.correct?'That’s right.':'Let’s learn from it.'}</b> {result.explanations.find(x=>x.question===item._id)?.explanation}</div>}</article>)}<button className="button-primary submit-quiz" onClick={submit} disabled={Object.keys(responses).length===0}>Check my answers <ArrowRight size={15}/></button>{result&&<div className="quiz-result"><Check size={19}/><div><b>{result.percentage}% — a solid step forward.</b><span>You got {result.attempt.score} of {result.attempt.total} correct.</span></div></div>}</div>:loadError?null:<div className="empty-state"><div className="empty-spark">✳</div><div><b>There aren’t any published questions here yet.</b><span>Choose another subject or return soon. Your first practice set is on its way.</span></div><Link to="/learn?type=note" className="button-outline">Browse notes <ArrowRight size={18}/></Link></div>}</>:type==='note'?noteGroups.length?<div className="note-subject-list">{noteGroups.map(group=><section className="note-subject" key={group.slug}><div className="dash-section-head"><div><div className="eyebrow muted">COURSE OUTLINE</div><h2>{group.title} <i>notes</i></h2></div><span>{group.files.length} FILES</span></div><div className="note-file-grid">{group.files.map(file=><article className="material-card note-file-card" key={file.path}><div className="material-card-top"><span className="material-type">{file.contentType?.includes('pdf')||/\.pdf$/i.test(file.name)?'PDF NOTE':'STUDY FILE'}</span><span className="note-topic">{file.topic}</span></div><h3>{file.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ')}</h3><p>{file.path}</p><div className="note-actions"><button className="button-outline" onClick={()=>openStorageNote(file)}>View online <ArrowRight size={14}/></button><button className="button-primary" onClick={()=>downloadStorageNote(file)}>Download</button></div></article>)}</div></section>)}</div>:<div className="empty-state"><div className="empty-spark">✳</div><div><b>No notes found for this subject yet.</b><span>Study files in Supabase Storage appear here when they are placed in subject folders and the course outline is available.</span></div><Link to="/learn?type=practice" className="button-outline">Practice questions <ArrowRight size={18}/></Link></div>:items.length?<><div className="material-grid">{items.map(item=><article className="material-card" key={item._id}><div className="material-card-top"><span className="material-type">{item.type==='high-yield'?'HIGH-YIELD':'STUDY NOTE'}</span><button className={`bookmark-btn ${saved[item._id]?'is-saved':''}`} aria-label="Save for later" onClick={()=>bookmark(item)}>{saved[item._id]?<Check size={18}/>:<Bookmark size={18}/>}</button></div><h3>{item.title}</h3><p>{item.body?.replace(/<[^>]*>/g,'').slice(0,155)||'Open this learning resource to explore the topic and build your understanding.'}{item.body?.length>155?'…':''}</p><div className="material-card-foot"><span>{item.subject?.title||'Learning resource'} {item.duration?`· ${item.duration} min`:''}</span><button onClick={()=>openItem(item)}>Read <ArrowRight size={18}/></button></div></article>)}</div><div className="pagination"><button disabled={page<=1} onClick={()=>setPage(page-1)}>← Previous</button><span>Page {page}</span><button disabled={items.length<9} onClick={()=>setPage(page+1)}>Next →</button></div></>:loadError?null:<div className="empty-state"><div className="empty-spark">✳</div><div><b>No published resources in this view yet.</b><span>Try a different study area or choose another subject. Your learning dashboard will point you to available activities.</span></div><Link to="/learn?type=note" className="button-outline">Browse notes <ArrowRight size={18}/></Link><Link to="/learn?type=practice" className="button-outline">Practice questions <ArrowRight size={18}/></Link></div>}{detail&&<div className="modal-backdrop" onClick={()=>setDetail(null)}><article className="reader-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setDetail(null)} aria-label="Close"><X size={18}/></button><div className="eyebrow muted">{detail.type==='high-yield'?'Nyani Library':'Notes library'}</div><h2>{detail.title}</h2><div className="reader-subtitle">{detail.subject?.title||'Study resource'} {detail.duration?`· ${detail.duration} minute read`:''}</div>{detail.objectives?.length>0&&<div className="reader-objectives"><b>By the end, you’ll be able to</b>{detail.objectives.map((o,i)=><span key={i}><Check size={14}/>{o}</span>)}</div>}<div className="reader-body">{detail.body?.split('\n').map((line,i)=>line?<p key={i}>{line}</p>:<br key={i}/>)}</div>{detail.pdfUrl&&<a className="button-outline" href={detail.pdfUrl} target="_blank" rel="noreferrer">Open PDF <ArrowRight size={14}/></a>}</article></div>}</section></main>;
 }

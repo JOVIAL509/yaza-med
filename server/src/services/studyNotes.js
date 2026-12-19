@@ -31,11 +31,11 @@ async function storageRequest(endpoint, options = {}) {
   return response.json();
 }
 
-async function listDirectory(prefix) {
+async function listDirectory(prefix, storageBucket = bucket()) {
   const safePrefix = prefix.replace(/^\/+|\/+$/g, '');
   const items = [];
   for (let offset = 0; ; offset += 1000) {
-    const page = await storageRequest(`/object/list/${encodeURIComponent(bucket())}`, {
+    const page = await storageRequest(`/object/list/${encodeURIComponent(storageBucket)}`, {
       method: 'POST', body: JSON.stringify({ prefix: safePrefix, limit: 1000, offset, sortBy: { column: 'name', order: 'asc' } })
     });
     items.push(...page);
@@ -125,14 +125,14 @@ export async function findSubjectFolder(subject, rootItems, getDirectory = listD
   return null;
 }
 
-export async function listStudyNotes({ subject: subjectFilter, query } = {}) {
+export async function listStudyNotes({ subject: subjectFilter, query, storageBucket = bucket() } = {}) {
   const subjects = await Subject.find({ published: true }).sort({ order: 1, title: 1 }).lean();
   const wanted = normalize(subjectFilter);
   const selected = wanted ? subjects.filter(subject => normalize(subject.title) === wanted || normalize(subject.slug) === wanted) : subjects;
   // Share directory listings across subject searches within this request.
   const directories = new Map();
   const getDirectory = prefix => {
-    if (!directories.has(prefix)) directories.set(prefix, listDirectory(prefix));
+    if (!directories.has(prefix)) directories.set(prefix, listDirectory(prefix, storageBucket));
     return directories.get(prefix);
   };
   const rootItems = await getDirectory('');
@@ -159,9 +159,9 @@ export async function listStudyNotes({ subject: subjectFilter, query } = {}) {
   return result;
 }
 
-export async function createStudyNoteLink(path, download = false) {
+export async function createStudyNoteLink(path, download = false, storageBucket = bucket()) {
   const encodedPath = path.split('/').map(encodeURIComponent).join('/');
-  const payload = await storageRequest(`/object/sign/${encodeURIComponent(bucket())}/${encodedPath}`, {
+  const payload = await storageRequest(`/object/sign/${encodeURIComponent(storageBucket)}/${encodedPath}`, {
     method: 'POST', body: JSON.stringify({ expiresIn: 60 * 60 })
   });
   const { url } = supabaseConfig();
