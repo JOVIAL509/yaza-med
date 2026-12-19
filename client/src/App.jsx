@@ -113,7 +113,7 @@ function App() {
     document.getElementById(targetId)?.scrollIntoView({ block: 'start' });
   }, [location.hash, location.pathname]);
   const signOut = () => { localStorage.removeItem('yaza-token'); localStorage.removeItem('yaza-user'); setUser(null); navigate('/'); };
-  const login = data => { localStorage.setItem('yaza-token', data.token); localStorage.setItem('yaza-user', JSON.stringify(data.user)); setUser(data.user); navigate('/learn?type=note'); };
+  const login = data => { localStorage.setItem('yaza-token', data.token); localStorage.setItem('yaza-user', JSON.stringify(data.user)); setUser(data.user); navigate('/dashboard', { replace: true }); };
   return <div className="app-shell" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
     <header className="topbar">
       <Link to="/" className="brand"><span className="brand-symbol" aria-hidden="true"><span></span><span></span><span></span></span><span>yaza<span className="brand-light">med</span></span></Link>
