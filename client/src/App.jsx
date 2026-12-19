@@ -47,7 +47,7 @@ const notePreviewMimeTypes = {
   '.html': 'text/plain'
 };
 const notePreviewMimeType = file => {
-  const extension = file.name.match(/\.[^.]+$/)?.[0].toLowerCase();
+  const extension = file.name.trim().match(/\.[^.]+$/)?.[0].toLowerCase();
   const inferred = notePreviewMimeTypes[extension];
   if (inferred) return inferred;
   const reported = file.contentType?.split(';')[0].toLowerCase();
@@ -442,7 +442,6 @@ function Auth({ mode, onLogin }) {
 function NotesLibrary({user, practice=false}) {
   const fileEndpoint=practice?'/practice-files':'/notes';
   const [pdfPreview,setPdfPreview]=useState(null);
-  useEffect(()=>()=>{if(pdfPreview)URL.revokeObjectURL(pdfPreview.url);},[pdfPreview]);
   const [availableSubjects,setAvailableSubjects]=useState([]);
   const [selectedSubject,setSelectedSubject]=useState(null);
   const [noteGroups,setNoteGroups]=useState([]);
@@ -492,8 +491,8 @@ function NotesLibrary({user, practice=false}) {
         const {data}=await api.get(`${fileEndpoint}/link`,{params:{path:file.path,download:'0'}});
         const response=await fetch(data.url);
         if(!response.ok)throw new Error('Could not load this PDF for preview.');
-        const url=URL.createObjectURL(new Blob([await response.arrayBuffer()],{type:'application/pdf'}));
-        setPdfPreview({url,name:file.name});
+        const dataBytes=new Uint8Array(await response.arrayBuffer());
+        setPdfPreview({data:dataBytes,name:file.name});
         rememberNote(file,subjectContext);
       }catch(e){setError(e.response?.data?.message||e.message||'Could not preview this PDF.');}
       return;
@@ -567,7 +566,7 @@ function NotesLibrary({user, practice=false}) {
     <section className="workspace-main learn-main">
       <div className="learn-heading"><div className="eyebrow muted">A GOOD PLACE TO BEGIN</div><h1>{selectedSubject?`${selectedSubject.title} ${practice?'practice':'notes'}`:practice?'Practice questions':'Notes library'}<i>.</i></h1><p>{selectedSubject?'Choose a file to view online or download.':practice?'Choose a subject to browse practice papers.':query.trim()?'Search results across your notes library.':'Choose a subject to explore its study notes.'}</p></div>
       {notice&&<div className="success-message" role="status">{notice}</div>}
-      {pdfPreview&&<PdfReader key={pdfPreview.url} url={pdfPreview.url} name={pdfPreview.name} onClose={()=>setPdfPreview(null)}/>}
+      {pdfPreview&&<PdfReader data={pdfPreview.data} name={pdfPreview.name} onClose={()=>setPdfPreview(null)}/>}
       {error&&<ErrorNotice message={error} onRetry={retryKind==='subjects'?()=>setSubjectsRetry(value=>value+1):retryKind==='notes'?()=>setNotesRetry(value=>value+1):undefined}/>}
       {query.trim()&&!selectedSubject&&<div className="notes-subject-toolbar"><button className="button-outline" onClick={()=>{setQuery('');setNoteGroups([]);}}><ArrowLeft size={14}/> Browse subjects</button><label><Search size={15}/><input aria-label={practice?'Search all practice papers':'Search all notes'} placeholder={practice?'Search practice titles or topics':'Search note titles or topics'} value={query} onChange={event=>setQuery(event.target.value)}/></label></div>}
       {(selectedSubject||query.trim())&&files.length>0&&<div className="notes-semester-tabs" role="group" aria-label="Filter notes by exam section">{semesterTabs.map(([value,label])=><button key={value} type="button" className={semesterFilter===value?'selected':''} aria-pressed={semesterFilter===value} onClick={()=>setSemesterFilter(value)}>{label}<span>{semesterCounts[value]}</span></button>)}</div>}

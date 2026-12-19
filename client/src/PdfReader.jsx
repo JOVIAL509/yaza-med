@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
-import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist/legacy/build/pdf.mjs';
+import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 import './pdfReader.css';
 
 GlobalWorkerOptions.workerSrc = workerUrl;
 
-export default function PdfReader({ url, name, onClose }) {
+export default function PdfReader({ data, name, onClose }) {
   const canvas = useRef(null);
   const container = useRef(null);
   const [document, setDocument] = useState(null);
@@ -19,12 +19,23 @@ export default function PdfReader({ url, name, onClose }) {
 
   useEffect(() => {
     let live = true;
-    const task = getDocument(url);
+    const task = getDocument({ data: data.slice() });
     task.promise.then(pdf => { if (live) setDocument(pdf); }).catch(() => {
       if (live) setError('This PDF could not be displayed. You can download it below.');
     });
     return () => { live = false; void task.destroy(); };
-  }, [url]);
+  }, [data]);
+
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([data], { type: 'application/pdf' }));
+    const link = window.document.createElement('a');
+    link.href = url;
+    link.download = name;
+    window.document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+  };
 
   useEffect(() => {
     if (!container.current) return;
@@ -77,7 +88,7 @@ export default function PdfReader({ url, name, onClose }) {
         <button className="button-outline" disabled={!document || page >= document.numPages} onClick={() => setPage(page + 1)}>Next</button>
         <button className="button-outline" onClick={() => setZoom(Math.max(0.5, zoom - 0.25))} aria-label="Zoom out">−</button>
         <button className="button-outline" onClick={() => setZoom(Math.min(3, zoom + 0.25))} aria-label="Zoom in">+</button>
-        <a className="button-primary" href={url} download={name}>Download</a>
+        <button type="button" className="button-primary" onClick={download}>Download</button>
       </div>
       <form className="pdf-toolbar" onSubmit={search}>
         <input aria-label="Search PDF" placeholder="Search within PDF" value={query} onChange={event => setQuery(event.target.value)} />
