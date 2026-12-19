@@ -116,7 +116,7 @@ export default function AiQuiz({user}) {
       </section>}
       {quiz&&!result&&<div className="ai-quiz-content">
         <div className="ai-quiz-toolbar">
-          <div><span className="material-type">HANDOUT</span><b><FileText size={15}/>{quiz.fileName}</b>{quiz.cacheHit&&<span className="ai-cache-note"><Check size={13}/> Reused saved questions</span>}</div>
+          <div><span className="material-type">HANDOUT</span><b><FileText size={15}/>{quiz.fileName}</b></div>
           <span>{completedAnswers} / {totalAnswers} answered</span>
         </div>
         <section className="ai-question-section"><div className="ai-section-title"><span>01</span><div><h2>Multiple choice</h2><p>Choose the best answer for each question.</p></div><b>30 QUESTIONS</b></div>

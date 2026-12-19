@@ -131,7 +131,6 @@ function validateGeneratedQuiz(value) {
 function publicQuiz(quiz, cacheHit) {
   return {
     quizId: String(quiz._id),
-    cacheHit,
     questions: quiz.questions.map(({ prompt, options }) => ({ prompt, options })),
     shortAnswerQuestions: quiz.shortAnswerQuestions.map(({ prompt }) => ({ prompt }))
   };
