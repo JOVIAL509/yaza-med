@@ -39,13 +39,13 @@ export default function AiQuiz({user}) {
     try{
       const formData=new FormData();
       formData.append('file',file);
-      const {data}=await api.post('/ai-quiz/generate',formData);
+      const {data}=await api.post('/ai-quiz/generate',formData,{timeout:180000});
       setQuiz(data);
       setAnswers({});
       setShortAnswers(Array(MAX_SHORT_ANSWERS).fill(''));
       setResult(null);
     }catch(e){
-      setError(e.response?.data?.message||(e.response?'Yaza-Med AI could not create this quiz. Check the API logs and try again.':'Could not reach the Yaza Med API. Check that the server is running, then try again.'));
+      setError(e.response?.data?.message||(e.code==='ECONNABORTED'?'Quiz generation took too long. Please try a smaller document.':e.response?'Yaza-Med AI could not create this quiz. Please try again.':'Could not reach the Yaza Med API. Please try again when the server is online.'));
     }finally{
       setLoading(false);
     }
