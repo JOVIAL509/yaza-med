@@ -487,6 +487,19 @@ function NotesLibrary({user, practice=false}) {
   const openStorageNote=async (file,subjectContext=selectedSubject)=>{
     setError('');
     setNotice('');
+    if(notePreviewMimeType(file)==='application/pdf'){
+      try{
+        const {data}=await api.get(`${fileEndpoint}/link`,{params:{path:file.path,download:'0'}});
+        const response=await fetch(data.url);
+        if(!response.ok)throw new Error('Could not load this PDF for preview.');
+        const url=URL.createObjectURL(new Blob([await response.arrayBuffer()],{type:'application/pdf'}));
+        setPdfPreview({url,name:file.name});
+        rememberNote(file,subjectContext);
+      }catch(e){setError(e.response?.data?.message||e.message||'Could not preview this PDF.');}
+      return;
+    }
+    setError('');
+    setNotice('');
     const officeFile=officeDocument(file.name);
     const mimeType=notePreviewMimeType(file);
     if(!officeFile&&!mimeType){
@@ -654,17 +667,6 @@ function Learn({user}) {
     const officeFile=officeDocument(file.name);
     const mimeType=notePreviewMimeType(file);
     if(!officeFile&&!mimeType){setError('Online preview is not available for this file type. Use Download instead.');return;}
-    if(mimeType==='application/pdf'){
-      try{
-        const {data}=await api.get(`${fileEndpoint}/link`,{params:{path:file.path,download:'0'}});
-        const response=await fetch(data.url);
-        if(!response.ok)throw new Error('Could not load this PDF for preview.');
-        const url=URL.createObjectURL(new Blob([await response.arrayBuffer()],{type:'application/pdf'}));
-        setPdfPreview({url,name:file.name});
-        rememberNote(file,subjectContext);
-      }catch(e){setError(e.response?.data?.message||e.message||'Could not preview this PDF.');}
-      return;
-    }
     const popup=window.open('about:blank','_blank');
     try{
       const {data}=await api.get('/notes/link',{params:{path:file.path,download:'0'}});
