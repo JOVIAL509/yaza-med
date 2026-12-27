@@ -335,15 +335,28 @@ function Auth({ mode, onLogin }) {
         setNow(Date.now());
         setCode('');
         setResetRequest({
-          email: data.email,
-          expiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
-          resendAvailableAt: new Date(Date.now() + 60 * 1000).toISOString()
+          email: data.email || form.email.trim(),
+          expiresAt: data.expiresAt || new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+          resendAvailableAt: data.resendAvailableAt || new Date(Date.now() + 60 * 1000).toISOString()
         });
       } else {
         const { data } = await api.post('/auth/login', { email: form.email, password: form.password });
         onLogin(data);
       }
-    } catch (err) { setError(authErrorMessage(err, err.message || 'Could not complete your request. Please try again.')); }
+    } catch (err) {
+      if (isForgot && err.response?.status === 429 && err.response?.data?.email) {
+        const data = err.response.data;
+        setNow(Date.now());
+        setCode('');
+        setResetRequest({
+          email: data.email,
+          expiresAt: data.expiresAt || new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+          resendAvailableAt: data.resendAvailableAt || new Date(Date.now() + 60 * 1000).toISOString()
+        });
+      } else {
+        setError(authErrorMessage(err, err.message || 'Could not complete your request. Please try again.'));
+      }
+    }
     finally { setBusy(false); }
   };
   const verify = async event => {
