@@ -90,7 +90,7 @@ export default function PdfReader({ data, name, onClose }) {
         <button className="button-outline" onClick={() => setZoom(Math.min(3, zoom + 0.25))} aria-label="Zoom in">+</button>
         <button type="button" className="button-primary" onClick={download}>Download</button>
       </div>
-      <form className="pdf-toolbar" onSubmit={search}>
+      <form className="pdf-toolbar pdf-search-controls" onSubmit={search}>
         <input aria-label="Search PDF" placeholder="Search within PDF" value={query} onChange={event => setQuery(event.target.value)} />
         <button className="button-outline" disabled={!document}>Find</button>
         {matches.length > 0 && <><span>{matchIndex + 1} / {matches.length} pages</span><button type="button" className="button-outline" onClick={() => { const i = (matchIndex + 1) % matches.length; setMatchIndex(i); setPage(matches[i]); }}>Next match</button></>}
