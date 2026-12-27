@@ -28,3 +28,134 @@
 .learning-feature-card .material-card-foot {
   margin-top: 16px;
 }
+
+/* Make learning materials and answer controls comfortable to read and tap. */
+.note-file-card .material-type {
+  font-size: 0.75rem;
+}
+.note-file-card .note-topic {
+  font-size: 0.8rem;
+}
+.note-file-card .note-topic i {
+  font-size: 0.75rem;
+}
+.note-file-card h3 {
+  font-size: 1.125rem;
+  line-height: 1.45;
+}
+.note-file-card > p {
+  font-size: 0.95rem;
+  line-height: 1.65;
+}
+.note-file-card .material-card-foot {
+  font-size: 0.85rem;
+}
+.note-actions {
+  gap: 10px;
+}
+.note-actions button {
+  min-height: 44px;
+  padding: 10px 14px;
+  font-size: 0.9rem;
+  justify-content: center;
+}
+.notes-semester-tabs button {
+  min-height: 42px;
+  padding-inline: 14px;
+  font-size: 0.9rem;
+}
+.notes-semester-tabs button span {
+  min-width: 22px;
+  height: 22px;
+  font-size: 0.78rem;
+}
+.notes-subject-toolbar input {
+  min-height: 42px;
+  font-size: 1rem;
+}
+.question-card h3,
+.ai-question-card h3,
+.ai-review-card h3 {
+  font-size: 1.125rem;
+  line-height: 1.65;
+}
+.question-meta,
+.ai-question-number {
+  font-size: 0.78rem;
+}
+.option-list label,
+.ai-option-list label {
+  min-height: 46px;
+  padding: 12px 14px;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+.option-letter,
+.ai-option-list label > span {
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+  font-size: 0.85rem;
+}
+.ai-section-title h2 {
+  font-size: 1.25rem;
+}
+.ai-section-title p {
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+.ai-section-title > b {
+  font-size: 0.78rem;
+}
+.ai-short-answer-card textarea {
+  min-height: 130px;
+  padding: 14px;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+.ai-quiz-toolbar {
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.ai-quiz-toolbar > div > b {
+  font-size: 0.95rem;
+}
+.ai-score-card > p,
+.ai-review-card > p,
+.ai-review-answer {
+  font-size: 0.95rem;
+  line-height: 1.65;
+}
+.ai-submit-button {
+  min-height: 48px;
+  padding-inline: 18px;
+  font-size: 1rem;
+}
+
+@media (max-width: 640px) {
+  .note-file-card {
+    padding: 18px;
+  }
+  .note-file-card h3 {
+    font-size: 1.2rem;
+  }
+  .note-actions button {
+    flex: 1 1 0;
+  }
+  .ai-question-card,
+  .ai-review-card {
+    padding: 18px 16px;
+  }
+  .ai-section-title {
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .ai-section-title > b {
+    flex: none;
+    padding-top: 9px;
+  }
+  .ai-quiz-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
