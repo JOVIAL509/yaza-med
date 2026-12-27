@@ -10,7 +10,7 @@ export default function PdfReader({ data, name, onClose }) {
   const container = useRef(null);
   const [document, setDocument] = useState(null);
   const [page, setPage] = useState(1);
-  const [zoom, setZoom] = useState(1);
+  const [zoom, setZoom] = useState(() => window.innerWidth <= 640 ? 1.1 : 1);
   const [width, setWidth] = useState(600);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
