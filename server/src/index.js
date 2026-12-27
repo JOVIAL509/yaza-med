@@ -36,6 +36,7 @@ app.use((req, res, next) => {
   })(req, res, next);
 });
 app.use(express.json({ limit: '256kb' }));
+app.get('/', (_req, res) => res.json({ status: 'ok' }));
 app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: true, legacyHeaders: false }));
 app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
 app.use('/api/auth', authRoutes);
@@ -47,7 +48,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const clientDist = path.resolve(__dirname, '../../client/dist');
 if (fs.existsSync(clientDist)) {
   app.use(express.static(clientDist, { maxAge: '1h' }));
-  app.get(/^\/(?!api(?:\/|$)).*/, (_req, res) => {
+  app.get(/^\\/(?!api(?:\\/|$)).*/, (_req, res) => {
     res.sendFile(path.join(clientDist, 'index.html'));
   });
 }
@@ -72,7 +73,7 @@ const startServer = (index = 0) => {
   const server = app.listen(port, '0.0.0.0', () => console.log(`Yaza Med listening on port ${port}`));
   server.on('error', (error) => {
     if (error.code === 'EADDRINUSE' && index < portCandidates.length - 1) {
-      console.warn(`Port ${port} is busy; retrying on ${portCandidates[index + 1]}.`);
+      console.warn(`Port ${port} is busy; retrying on port ${portCandidates[index + 1]}.`);
       startServer(index + 1);
       return;
     }
