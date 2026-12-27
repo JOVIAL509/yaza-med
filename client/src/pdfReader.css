@@ -17,3 +17,57 @@
   .pdf-toolbar { gap: 5px; }
   .pdf-toolbar .button-outline, .pdf-toolbar .button-primary { padding: 7px 10px; }
 }
+
+.pdf-reader h2 {
+  font-size: clamp(1.1rem, 2.2vw, 1.45rem);
+  line-height: 1.35;
+}
+.pdf-toolbar button,
+.pdf-toolbar a {
+  min-height: 42px;
+  justify-content: center;
+  font-size: 0.9rem;
+}
+.pdf-toolbar input {
+  min-height: 44px;
+  font-size: 1rem;
+}
+.pdf-search-controls input {
+  flex: 1 1 180px;
+}
+.pdf-page-area {
+  flex: 1 1 auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 640px) {
+  .reader-modal.pdf-reader {
+    min-height: 100dvh;
+    gap: 10px;
+    padding: max(14px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom));
+  }
+  .pdf-reader h2 {
+    max-height: 2.7em;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    font-size: 1.2rem;
+  }
+  .pdf-toolbar {
+    gap: 7px;
+  }
+  .pdf-toolbar button,
+  .pdf-toolbar a {
+    min-height: 44px;
+    padding: 9px 12px;
+    font-size: 0.95rem;
+  }
+  .pdf-toolbar input {
+    min-height: 46px;
+    padding-inline: 12px;
+  }
+  .pdf-page-area {
+    padding: 8px;
+  }
+}
