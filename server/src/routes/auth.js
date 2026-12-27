@@ -228,11 +228,17 @@ router.post('/forgot-password', emailFlowLimiter, async (req, res, next) => {
     if (!emailPattern.test(email)) return res.status(400).json({ message: 'Enter a valid email address.' });
 
     const user = await User.findOne({ email, active: true });
+    let resetState = null;
     if (user) {
       let pending = await PendingPasswordReset.findOne({ email });
       const now = new Date();
       if (pending?.resendAvailableAt > now) {
-        return res.status(429).json({ message: `A reset code was just sent. Wait ${Math.ceil((pending.resendAvailableAt - now) / 1000)} seconds before trying again.` });
+        return res.status(429).json({
+          message: `A reset code was just sent. Wait ${Math.ceil((pending.resendAvailableAt - now) / 1000)} seconds before trying again.`,
+          email,
+          expiresAt: pending.expiresAt,
+          resendAvailableAt: pending.resendAvailableAt
+        });
       }
       if (!pending) {
         pending = new PendingPasswordReset({
@@ -246,11 +252,13 @@ router.post('/forgot-password', emailFlowLimiter, async (req, res, next) => {
         });
       }
       await issuePasswordResetCode(pending, user, { initial: pending.sendCount === 0 });
+      resetState = { expiresAt: pending.expiresAt, resendAvailableAt: pending.resendAvailableAt };
     }
 
     res.status(202).json({
       message: 'If an account exists for this email, a password reset code has been sent.',
-      email
+      email,
+      ...resetState
     });
   } catch (error) { next(error); }
 });
