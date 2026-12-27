@@ -11,7 +11,7 @@ function getSender() {
   }
 
   const from = configuredFrom.replace(/^["']|["']$/g, '');
-  const match = from.match(/^(.*?)\\s*<([^<>]+)>$/);
+  const match = from.match(/^(.*?)\s*<([^<>]+)>$/);
   if (match) {
     return { apiKey, sender: { name: match[1].replace(/^["']|["']$/g, '').trim(), email: match[2].trim() } };
   }
