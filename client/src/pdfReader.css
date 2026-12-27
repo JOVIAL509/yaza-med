@@ -71,3 +71,17 @@
     padding: 8px;
   }
 }
+.pdf-toolbar .button-outline,
+.pdf-toolbar .button-primary {
+  min-height: 42px;
+  padding: 8px 12px;
+  font-size: 0.9rem;
+}
+@media (max-width: 640px) {
+  .pdf-toolbar .button-outline,
+  .pdf-toolbar .button-primary {
+    min-height: 44px;
+    padding: 9px 12px;
+    font-size: 0.95rem;
+  }
+}
