@@ -159,3 +159,9 @@
     flex-direction: column;
   }
 }
+.note-actions .button-outline,
+.note-actions .button-primary {
+  min-height: 44px;
+  padding: 10px 14px;
+  font-size: 0.9rem;
+}
